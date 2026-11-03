@@ -33,7 +33,7 @@ const LiveDeviceCard = ({ device, mqttTelemetry, mqttStatus, onMqttCommand, inde
       motorCommandStatus={motorCommandStatus}
       onMotorCommand={onMotorCommand}
       index={index}
-      onUpdateLocalSettings={onUpdateLocalSettings}
+      onUpdateLocalSettings={(updates) => onUpdateLocalSettings(device.id, updates)}
     />
   );
 };

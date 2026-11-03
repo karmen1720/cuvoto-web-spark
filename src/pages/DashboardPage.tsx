@@ -113,7 +113,7 @@ const DashboardPage = () => {
                   mqttTelemetry={live}
                   mqttStatus={motorCommandStatus}
                   onMqttCommand={(cmd) => publishMotorCommand(device.mac_id, cmd)}
-                  onUpdateLocalSettings={(updates) => updateLocalSettings(device.id, updates)}
+                  onUpdateLocalSettings={(id, updates) => updateLocalSettings(id, updates)}
                   index={i}
                 />
               );
