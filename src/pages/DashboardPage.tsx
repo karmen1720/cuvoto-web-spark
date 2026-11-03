@@ -12,7 +12,7 @@ import NotificationButton from "@/components/NotificationButton";
 import LiveDeviceCard from "@/components/dashboard/LiveDeviceCard";
 
 const DashboardPage = () => {
-  const { devices, loading: devicesLoading, updateDeviceState } = useDevices();
+  const { devices, loading: devicesLoading, updateDeviceState, updateLocalSettings } = useDevices();
   const { user } = useAuth();
 
   const registeredMacs = useMemo(() => devices.map((d) => d.mac_id), [devices]);
