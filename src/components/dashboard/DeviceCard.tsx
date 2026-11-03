@@ -1,4 +1,5 @@
-import { Droplets, Thermometer, Power, Wifi, WifiOff, Loader2, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Droplets, Thermometer, Power, Wifi, WifiOff, Loader2, CheckCircle2, XCircle, AlertTriangle, Cloud, Radio } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { levelToFloats, type DeviceTelemetry, type MotorCommandStatus } from "@/hooks/useMQTT";
 import type { Device } from "@/hooks/useDevices";
@@ -9,9 +10,10 @@ interface DeviceCardProps {
   motorCommandStatus: MotorCommandStatus;
   onMotorCommand: (cmd: "start" | "stop" | "continue") => void;
   index: number;
+  onUpdateLocalSettings?: (updates: { local_ip?: string | null; connection_mode?: string }) => void;
 }
 
-const DeviceCard = ({ device, liveTelemetry, motorCommandStatus, onMotorCommand, index }: DeviceCardProps) => {
+const DeviceCard = ({ device, liveTelemetry, motorCommandStatus, onMotorCommand, index, onUpdateLocalSettings }: DeviceCardProps) => {
   // Use live data if available, otherwise fall back to last persisted state
   const waterLevel = liveTelemetry?.waterLevel ?? device.last_water_level ?? 0;
   const floats = liveTelemetry?.floats ?? levelToFloats(Number(waterLevel));
