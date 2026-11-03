@@ -1,4 +1,5 @@
-import { Droplets, Thermometer, Power, Wifi, WifiOff, Loader2, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Droplets, Thermometer, Power, Wifi, WifiOff, Loader2, CheckCircle2, XCircle, AlertTriangle, Cloud, Radio } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { levelToFloats, type DeviceTelemetry, type MotorCommandStatus } from "@/hooks/useMQTT";
 import type { Device } from "@/hooks/useDevices";
@@ -9,9 +10,10 @@ interface DeviceCardProps {
   motorCommandStatus: MotorCommandStatus;
   onMotorCommand: (cmd: "start" | "stop" | "continue") => void;
   index: number;
+  onUpdateLocalSettings?: (updates: { local_ip?: string | null; connection_mode?: string }) => void;
 }
 
-const DeviceCard = ({ device, liveTelemetry, motorCommandStatus, onMotorCommand, index }: DeviceCardProps) => {
+const DeviceCard = ({ device, liveTelemetry, motorCommandStatus, onMotorCommand, index, onUpdateLocalSettings }: DeviceCardProps) => {
   // Use live data if available, otherwise fall back to last persisted state
   const waterLevel = liveTelemetry?.waterLevel ?? device.last_water_level ?? 0;
   const floats = liveTelemetry?.floats ?? levelToFloats(Number(waterLevel));
@@ -22,6 +24,13 @@ const DeviceCard = ({ device, liveTelemetry, motorCommandStatus, onMotorCommand,
   const continueRun = liveTelemetry?.continueRun ?? false;
   const isOnline = liveTelemetry?.deviceOnline ?? false;
   const isPending = motorCommandStatus === "pending";
+  const isLocalMode = device.connection_mode === "local";
+  const [ipDraft, setIpDraft] = useState(device.local_ip ?? "");
+  useEffect(() => { setIpDraft(device.local_ip ?? ""); }, [device.local_ip]);
+  const saveIp = () => {
+    const v = ipDraft.trim();
+    if (v && v !== (device.local_ip ?? "")) onUpdateLocalSettings?.({ local_ip: v, connection_mode: "local" });
+  };
 
   const getLevelColor = (level: number) => {
     if (level <= 20) return "text-destructive";
@@ -50,6 +59,47 @@ const DeviceCard = ({ device, liveTelemetry, motorCommandStatus, onMotorCommand,
           {isOnline ? "Online" : "Offline"}
         </div>
       </div>
+
+      {/* Cloud / Local connection toggle */}
+      {onUpdateLocalSettings && (
+        <div className="relative flex items-center justify-between gap-2 rounded-xl border border-cuvoto-border-dark bg-card/50 px-3 py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <Radio className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+            {isLocalMode || !device.local_ip ? (
+              <input
+                value={ipDraft}
+                onChange={(e) => setIpDraft(e.target.value)}
+                onBlur={saveIp}
+                onKeyDown={(e) => e.key === "Enter" && saveIp()}
+                placeholder="e.g. 192.168.4.1"
+                inputMode="url"
+                autoCapitalize="off"
+                autoCorrect="off"
+                className="min-w-0 flex-1 rounded-lg bg-cuvoto-dark-card px-2 py-1 font-mono text-[11px] text-foreground outline-none ring-1 ring-cuvoto-border-dark focus:ring-primary/50"
+              />
+            ) : (
+              <span className="truncate font-mono text-[10px] text-muted-foreground">{device.local_ip}</span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-cuvoto-border-dark bg-cuvoto-dark-card p-0.5">
+            <button
+              onClick={() => onUpdateLocalSettings({ connection_mode: "cloud" })}
+              disabled={!isLocalMode}
+              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors ${!isLocalMode ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}
+            >
+              <Cloud className="w-3 h-3" /> Cloud
+            </button>
+            <button
+              onClick={() => onUpdateLocalSettings({ connection_mode: "local", local_ip: ipDraft.trim() || device.local_ip || undefined })}
+              disabled={isLocalMode || !device.local_ip && !ipDraft.trim()}
+              title="Talk to the device directly on your Wi-Fi or its hotspot"
+              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors ${isLocalMode ? "bg-cuvoto-cyan/15 text-cuvoto-cyan" : "text-muted-foreground"}`}
+            >
+              <Wifi className="w-3 h-3" /> Local
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tank with 5 float sensors */}
       <div className="relative flex flex-col xs:flex-row sm:flex-row items-center gap-4">

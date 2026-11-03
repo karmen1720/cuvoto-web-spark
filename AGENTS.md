@@ -1,3 +1,4 @@
 - Background push: devices POST telemetry to the `device-telemetry` function (auth = MAC + per-device `ingest_token`); alerts are sent with Web Push (VAPID) from `_shared/push.ts`. Why: the server can't hold an MQTT connection.
 - Offline detection runs on a 5-minute cron calling `device-offline-check`. Why: silence produces no event to react to.
 - `public/notify-sw.js` is notification-only (push + click, no caching). Why: avoids stale-cache issues in preview.
+- Local mode: dashboard cards choose their data source per device via `LiveDeviceCard` — `connection_mode: "local"` polls the device directly over HTTP (`useLocalDevice`), anything else uses MQTT. `/local` is the public hotspot page (no auth, default 192.168.4.1). Why: control must work without internet or a session.
