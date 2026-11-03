@@ -1,4 +1,5 @@
-import { Droplets, Settings, WifiOff, Loader2, Power } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Droplets, Settings, WifiOff, Loader2, Power, Wifi } from "lucide-react";
 import { motion } from "framer-motion";
 import BottomNav from "@/components/BottomNav";
 import { useMQTT } from "@/hooks/useMQTT";
@@ -8,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useEffect, useRef, useMemo } from "react";
 import cuvotoLogo from "@/assets/cuvoto-logo.jpeg";
 import NotificationButton from "@/components/NotificationButton";
-import DeviceCard from "@/components/dashboard/DeviceCard";
+import LiveDeviceCard from "@/components/dashboard/LiveDeviceCard";
 
 const DashboardPage = () => {
   const { devices, loading: devicesLoading, updateDeviceState } = useDevices();
@@ -55,6 +56,14 @@ const DashboardPage = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/local"
+              title="Control via device hotspot (offline)"
+              className="flex items-center gap-1.5 rounded-full border border-cuvoto-orange/30 bg-cuvoto-orange/10 px-2.5 py-1 text-[10px] sm:text-xs font-bold text-cuvoto-orange"
+            >
+              <Wifi className="w-3 h-3" />
+              HOTSPOT
+            </Link>
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold border ${connected ? "text-cuvoto-green border-cuvoto-green/30 bg-cuvoto-green/10" : "text-destructive border-destructive/30 bg-destructive/10"}`}>
               {connected ? (
                 <>
@@ -98,12 +107,13 @@ const DashboardPage = () => {
             {devices.map((device, i) => {
               const live = telemetryMap[device.mac_id.toUpperCase()];
               return (
-                <DeviceCard
+                <LiveDeviceCard
                   key={device.id}
                   device={device}
-                  liveTelemetry={live}
-                  motorCommandStatus={motorCommandStatus}
-                  onMotorCommand={(cmd) => publishMotorCommand(device.mac_id, cmd)}
+                  mqttTelemetry={live}
+                  mqttStatus={motorCommandStatus}
+                  onMqttCommand={(cmd) => publishMotorCommand(device.mac_id, cmd)}
+                  onUpdateLocalSettings={(updates) => updateLocalSettings(device.id, updates)}
                   index={i}
                 />
               );
