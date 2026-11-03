@@ -10,6 +10,8 @@ export interface DeviceTelemetry {
   temperature: number;
   motorRunning: boolean;
   continueRun: boolean;
+  /** Control mode reported by the device: auto or manual. */
+  mode?: "auto" | "manual";
   deviceOnline: boolean;
   timestamp: Date;
 }
@@ -75,10 +77,13 @@ export function useMQTT(registeredMacs: string[]) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [motorCommandStatus, setMotorCommandStatus] = useState<MotorCommandStatus>("idle");
+  const [modeCommandStatus, setModeCommandStatus] = useState<MotorCommandStatus>("idle");
   const clientRef = useRef<MqttClient | null>(null);
   const commandTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const registeredMacsRef = useRef<Set<string>>(new Set());
   const expectedMotorRef = useRef<boolean | null>(null);
+  const expectedModeRef = useRef<"auto" | "manual" | null>(null);
 
   // Keep macs ref in sync
   useEffect(() => {
@@ -98,6 +103,20 @@ export function useMQTT(registeredMacs: string[]) {
     setMotorCommandStatus(ok ? "success" : "error");
     setTimeout(() => setMotorCommandStatus("idle"), 3000);
   }, [clearCommandTimeout]);
+
+  const clearModeTimeout = useCallback(() => {
+    if (modeTimeoutRef.current) {
+      clearTimeout(modeTimeoutRef.current);
+      modeTimeoutRef.current = null;
+    }
+  }, []);
+
+  const finishModeCommand = useCallback((ok: boolean) => {
+    clearModeTimeout();
+    expectedModeRef.current = null;
+    setModeCommandStatus(ok ? "success" : "error");
+    setTimeout(() => setModeCommandStatus("idle"), 3000);
+  }, [clearModeTimeout]);
 
   const setOnline = useCallback((mac: string, online: boolean) => {
     setTelemetryMap((prev) => prev[mac]
@@ -130,13 +149,22 @@ export function useMQTT(registeredMacs: string[]) {
 
       // Handle command ack
       if (payload.type === "ack") {
-        finishCommand(payload.status === "ok");
+        if (payload.command === "mode" || expectedModeRef.current) finishModeCommand(payload.status === "ok");
+        else finishCommand(payload.status === "ok");
         return;
       }
 
       const motorRunning = payload.motor === "on" || payload.motor === 1 || payload.motor === true || payload.motor_status === "on";
       // Treat telemetry showing the requested motor state as confirmation
       if (expectedMotorRef.current !== null && motorRunning === expectedMotorRef.current) finishCommand(true);
+
+      const payloadMode = payload.mode === "auto" || payload.auto_mode === "auto" || payload.auto === true || payload.auto === 1
+        ? ("auto" as const)
+        : payload.mode === "manual" || payload.auto_mode === "manual" || payload.auto === false || payload.auto === 0
+        ? ("manual" as const)
+        : null;
+      // Treat telemetry showing the requested mode as confirmation
+      if (expectedModeRef.current && payloadMode === expectedModeRef.current) finishModeCommand(true);
 
       const floats = parseFloats(payload);
       setTelemetryMap((prev) => {
@@ -161,6 +189,7 @@ export function useMQTT(registeredMacs: string[]) {
             temperature: Number(payload.temperature ?? payload.temp ?? prev[mac]?.temperature ?? 0),
             motorRunning,
             continueRun: payload.continue_run === true || payload.continue_run === 1 || payload.continue_run === "true",
+            mode: payloadMode ?? prev[mac]?.mode ?? "manual",
             deviceOnline: true,
             timestamp: new Date(),
           },
@@ -218,6 +247,7 @@ export function useMQTT(registeredMacs: string[]) {
 
     return () => {
       clearCommandTimeout();
+      clearModeTimeout();
       client.end();
       clientRef.current = null;
     };
@@ -236,5 +266,16 @@ export function useMQTT(registeredMacs: string[]) {
     }
   }, [clearCommandTimeout, finishCommand]);
 
-  return { telemetryMap, connected, error, motorCommandStatus, publishMotorCommand };
+  const publishModeCommand = useCallback((mac: string, mode: "auto" | "manual") => {
+    if (!clientRef.current?.connected) return;
+    setModeCommandStatus("pending");
+    expectedModeRef.current = mode;
+    clientRef.current.publish(COMMAND_TOPIC, JSON.stringify({ mac: mac.toUpperCase(), command: "mode", value: mode }));
+    console.log(`[MQTT] Published mode command for ${mac}: ${mode}`);
+
+    clearModeTimeout();
+    modeTimeoutRef.current = setTimeout(() => finishModeCommand(false), COMMAND_TIMEOUT_MS);
+  }, [clearModeTimeout, finishModeCommand]);
+
+  return { telemetryMap, connected, error, motorCommandStatus, modeCommandStatus, publishMotorCommand, publishModeCommand };
 }
