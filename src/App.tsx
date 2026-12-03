@@ -14,6 +14,7 @@ import RegisterDevicePage from "./pages/RegisterDevicePage";
 import DeviceSetupPage from "./pages/DeviceSetupPage";
 import NotFound from "./pages/NotFound";
 import LocalPage from "./pages/LocalPage";
+import PwaStatus from "@/components/PwaStatus";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +23,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <PwaStatus />
       <BrowserRouter>
         <AuthProvider>
           <Routes>

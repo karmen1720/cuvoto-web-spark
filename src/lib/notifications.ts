@@ -7,7 +7,9 @@ const inIframe = () => { try { return window.top !== window.self; } catch { retu
 let reg: Promise<ServiceWorkerRegistration | null> | null = null;
 function getRegistration() {
   if (!("serviceWorker" in navigator) || inIframe()) return Promise.resolve(null);
-  reg ??= navigator.serviceWorker.register("/notify-sw.js").then(() => navigator.serviceWorker.ready).catch(() => null);
+  // Keep push handling on the same worker as the offline app shell. Registering
+  // another worker at this scope would replace the cache worker.
+  reg ??= navigator.serviceWorker.register("/app-sw.js").then(() => navigator.serviceWorker.ready).catch(() => null);
   return reg;
 }
 

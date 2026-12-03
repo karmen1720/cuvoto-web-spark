@@ -1,10 +1,13 @@
 {
   "name": "CUVOTO Smart Things",
   "short_name": "CUVOTO",
+  "id": "/",
   "description": "Smart IoT water tank monitoring and motor control",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
   "background_color": "#0f1a29",
   "theme_color": "#0f1a29",
   "icons": [
